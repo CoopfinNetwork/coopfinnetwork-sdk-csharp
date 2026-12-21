@@ -139,7 +139,7 @@ public sealed class CoopFinNetworkClient
     {
         var url = $"{_base}/v1/{Environment}{path}{Query(query)}";
         var json = body == null ? null : JsonSerializer.Serialize(body);
-        (int Status, byte[] Body, string ContentType) r = default;
+        (int Status, byte[] Body, string ContentType) r = (0, Array.Empty<byte>(), "");
         for (var attempt = 0; attempt < 2; attempt++)
         {
             var token = await AuthenticateAsync(attempt == 1).ConfigureAwait(false);
