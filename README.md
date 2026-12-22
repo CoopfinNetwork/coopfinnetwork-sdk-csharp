@@ -25,3 +25,17 @@ Services: `Checkout`, `Cardholders`, `Cards` (brand `"visa"` or `"mastercard"` f
 (anonymous objects or dictionaries). Orders and top-ups take a `reference`: replaying it never charges twice.
 Failures throw `CoopFinNetworkException` (`Status`, `Message`, `Body`); refused keys throw `AuthenticationException`.
 Docs: https://docs.coopfinnetwork.com. Tests: `dotnet test tests`.
+
+## Card payments
+
+Visa and Mastercard from your customers: they go straight to the card page. Live needs the Card payments service
+and a payout account; in the sandbox you simulate success or failure. Minimum 5 USD.
+
+```csharp
+var p = await cfn.CardPayments.CreateAsync(new { reference_id = "order-1044", amount = "25.00", description = "Order #1044",
+    success_url = "https://shop.example.com/paid", error_url = "https://shop.example.com/failed" });
+// send the customer to p["payment_url"], then:
+var s = await cfn.CardPayments.GetAsync("order-1044");
+await cfn.Checkout.CancelSubscriptionAsync("plan-7");
+```
+

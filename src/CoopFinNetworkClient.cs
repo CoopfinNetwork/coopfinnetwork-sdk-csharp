@@ -46,6 +46,7 @@ public sealed class CoopFinNetworkClient
 
     public string Environment { get; }
     public CheckoutService Checkout { get; }
+    public CardPaymentsService CardPayments { get; }
     public CardholdersService Cardholders { get; }
     public CardsService Cards { get; }
     public EsimService Esim { get; }
@@ -61,7 +62,7 @@ public sealed class CoopFinNetworkClient
         _base = baseUrl.TrimEnd('/');
         _timeout = timeout ?? TimeSpan.FromSeconds(30);
         _transport = transport ?? new HttpTransport(httpClient ?? new HttpClient()).Send;
-        Checkout = new(this); Cardholders = new(this); Cards = new(this); Esim = new(this); Airtime = new(this); Wallet = new(this);
+        Checkout = new(this); CardPayments = new(this); Cardholders = new(this); Cards = new(this); Esim = new(this); Airtime = new(this); Wallet = new(this);
     }
 
     private sealed class HttpTransport
@@ -173,6 +174,19 @@ public sealed class CoopFinNetworkClient
         public Task<JsonObject> CreateSessionAsync(object parameters) => _c.RequestAsync("POST", "/payment/checkout/create_session", null, parameters);
         /// <summary>Reads a session and its payments by your order_id. "paid" is true once a payment succeeded.</summary>
         public Task<JsonObject> GetSessionAsync(string orderId) => _c.RequestAsync("GET", "/payment/checkout/get_session", Q(("order_id", orderId)));
+        /// <summary>Cancels the subscription of an order (live only). By default it runs until the end of the paid period; pass false to stop now (no refund).</summary>
+        public Task<JsonObject> CancelSubscriptionAsync(string orderId, bool atPeriodEnd = true) => _c.RequestAsync("POST", "/payment/checkout/cancel_subscription", null, new { order_id = orderId, at_period_end = atPeriodEnd });
+    }
+
+    /// <summary>Visa and Mastercard payments from your customers (not the cards you issue). Live needs the Card payments service.</summary>
+    public sealed class CardPaymentsService
+    {
+        private readonly CoopFinNetworkClient _c;
+        internal CardPaymentsService(CoopFinNetworkClient c) { _c = c; }
+        /// <summary>Card payment: send your customer to the returned payment_url (card page only). Amount in USD, your own unique reference_id. Add interval "month" or "year" (with email, live only) for a subscription.</summary>
+        public Task<JsonObject> CreateAsync(object parameters) => _c.RequestAsync("POST", "/payment/card/create_payment", null, parameters);
+        /// <summary>Reads a card payment by your reference_id: payment_status is pending, success or failed; paid is true once it succeeded.</summary>
+        public Task<JsonObject> GetAsync(string referenceId) => _c.RequestAsync("GET", "/payment/card/get_payment", Q(("reference_id", referenceId)));
     }
 
     public sealed class CardholdersService
