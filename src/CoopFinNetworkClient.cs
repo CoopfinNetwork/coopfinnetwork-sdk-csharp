@@ -47,6 +47,7 @@ public sealed class CoopFinNetworkClient
     public string Environment { get; }
     public CheckoutService Checkout { get; }
     public CardPaymentsService CardPayments { get; }
+    public MobileMoneyService MobileMoney { get; }
     public CardholdersService Cardholders { get; }
     public CardsService Cards { get; }
     public EsimService Esim { get; }
@@ -62,7 +63,7 @@ public sealed class CoopFinNetworkClient
         _base = baseUrl.TrimEnd('/');
         _timeout = timeout ?? TimeSpan.FromSeconds(30);
         _transport = transport ?? new HttpTransport(httpClient ?? new HttpClient()).Send;
-        Checkout = new(this); CardPayments = new(this); Cardholders = new(this); Cards = new(this); Esim = new(this); Airtime = new(this); Wallet = new(this);
+        Checkout = new(this); CardPayments = new(this); MobileMoney = new(this); Cardholders = new(this); Cards = new(this); Esim = new(this); Airtime = new(this); Wallet = new(this);
     }
 
     private sealed class HttpTransport
@@ -187,6 +188,22 @@ public sealed class CoopFinNetworkClient
         public Task<JsonObject> CreateAsync(object parameters) => _c.RequestAsync("POST", "/payment/card/create_payment", null, parameters);
         /// <summary>Reads a card payment by your reference_id: payment_status is pending, success or failed; paid is true once it succeeded.</summary>
         public Task<JsonObject> GetAsync(string referenceId) => _c.RequestAsync("GET", "/payment/card/get_payment", Q(("reference_id", referenceId)));
+    }
+
+    /// <summary>MonCash and NatCash (Haiti, amounts in HTG). Live only: there is no sandbox. Each method needs its service approved on your account.</summary>
+    public sealed class MobileMoneyService
+    {
+        private readonly CoopFinNetworkClient _c;
+        internal MobileMoneyService(CoopFinNetworkClient c) { _c = c; }
+        /// <summary>Collects a payment: send your customer to the returned redirect_url. method is "moncash" or "natcash".</summary>
+        public Task<JsonObject> CreatePaymentAsync(string method, object parameters) => _c.RequestAsync("POST", $"/payment/{Check(method)}/create_payment", null, parameters);
+        /// <summary>Reads a payment by your reference_id.</summary>
+        public Task<JsonObject> GetPaymentAsync(string method, string referenceId) => _c.RequestAsync("GET", $"/payment/{Check(method)}/get_payment", Q(("reference_id", referenceId)));
+        /// <summary>Sends money to a Haitian number: method, reference_id (unique), phone, firstname, lastname, amount (HTG). A "pending" answer is not a failure: never resend it under another reference, read it with getTransfer.</summary>
+        public Task<JsonObject> SendTransferAsync(object parameters) => _c.RequestAsync("POST", "/payment/transfer/send_transfer", null, parameters);
+        /// <summary>Reads a transfer by your reference_id.</summary>
+        public Task<JsonObject> GetTransferAsync(string referenceId) => _c.RequestAsync("GET", "/payment/transfer/get_transfer", Q(("reference_id", referenceId)));
+        private static string Check(string method) => method is "moncash" or "natcash" ? method : throw new ArgumentException("method must be moncash or natcash.");
     }
 
     public sealed class CardholdersService

@@ -3,7 +3,8 @@
 .NET 6+, no dependencies (System.Text.Json).
 
 ```
-dotnet add package CoopFinNetwork
+git clone https://github.com/CoopfinNetwork/coopfinnetwork-sdk-csharp
+dotnet add reference coopfinnetwork-sdk-csharp/CoopFinNetwork.csproj
 ```
 
 ```csharp
@@ -28,8 +29,8 @@ Docs: https://docs.coopfinnetwork.com. Tests: `dotnet test tests`.
 
 ## Card payments
 
-Visa and Mastercard from your customers: they go straight to the card page. Live needs the Card payments service
-and a payout account; in the sandbox you simulate success or failure. Minimum 5 USD.
+Visa and Mastercard from your customers: they go straight to the card page. Live needs the Card payments service;
+in the sandbox you simulate success or failure. Minimum 5 USD.
 
 ```csharp
 var p = await cfn.CardPayments.CreateAsync(new { reference_id = "order-1044", amount = "25.00", description = "Order #1044",
@@ -39,3 +40,10 @@ var s = await cfn.CardPayments.GetAsync("order-1044");
 await cfn.Checkout.CancelSubscriptionAsync("plan-7");
 ```
 
+## MonCash and NatCash (0.3.0)
+
+Haiti, amounts in HTG. **Live only** (`environment` must be live), and each service must be approved on your account.
+
+Use `client.MobileMoney` (CreatePaymentAsync, GetPaymentAsync, SendTransferAsync, GetTransferAsync).
+
+A transfer that answers `pending` is not a failure: never resend it under another reference.
